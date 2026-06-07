@@ -1,0 +1,145 @@
+Week 1: Allocator Core & Smart Pointer Infrastructure
+Day 1: System Memory Provisioning
+
+    Tasks:
+
+        Implement the OS boundary layer using kernel systems programming calls to reserve a massive, continuous virtual address space.
+
+        Build a low-level abstraction class to control heap growth and shrinkage parameters.
+
+    Resources to Study: Linux Programmer's Manual pages for mmap(2), munmap(2), and mprotect(2). Read Section 9.9 of Computer Systems: A Programmer's Perspective (CS:APP) on virtual memory mapping.
+
+Day 2: Internal Block Structure & Alignment Math
+
+    Tasks:
+
+        Define structural headers embedded directly before the memory payload to hold size class flags and GC status metadata.
+
+        Code the bitwise masking algorithms to ensure every returned address is strict 8-byte or 16-byte aligned.
+
+    Resources to Study: C++ Standard Library reference for std::align and std::max_align_t. Review Section 3.4 of Memory Management: Algorithms and Implementation by Bill Blunden regarding physical block layout design.
+
+Day 3: The Custom Smart Pointer Template (gc_ptr<T>)
+
+    Tasks:
+
+        Design a template class gc_ptr<T> that replaces native raw pointers.
+
+        Implement overloaded constructors, copy/move assignment operators, and destructors to hook into every instantiation or pointer scope exit.
+
+    Resources to Study: C++ Reference for Move Semantics, Rule of Five, and custom template class design. Read Chapter 1 of The Garbage Collection Handbook on explicit reference tracking.
+
+Day 4: Central Pointer Handle Registry
+
+    Tasks:
+
+        Create a global metadata table (Indirection Registry) that logs every active instance of gc_ptr.
+
+        Configure the smart pointers so they point to a stable slot in this registry (a handle) rather than pointing to the raw physical heap address directly.
+
+    Resources to Study: The Garbage Collection Handbook — Chapter 11 (Indirect References and Handle Tables).
+
+Day 5: Memory Allocation Engine (gc_malloc)
+
+    Tasks:
+
+        Implement a First-Fit or Best-Fit search sequence through your free-space tracking structures.
+
+        Build the splitting subroutines that slice large free memory chunks to fulfill exact smaller object requests without internal wastage.
+
+    Resources to Study: CS:APP Section 9.9.12 (Implementing explicit or implicit allocator free lists).
+
+Day 6: Object Metadata Linkage
+
+    Tasks:
+
+        Map individual instances of gc_ptr to the block headers built on Day 2.
+
+        Write internal routines that update object allocation flags and type descriptors within the header space when objects are instantiated.
+
+    Resources to Study: Read documentation on Type Introspection patterns in C++ and runtime object descriptors.
+
+Day 7: Milestone Stress Test 1
+
+    Tasks:
+
+        Code a complex testing loop that repeatedly instantiates thousands of nested gc_ptr objects, simulates variable variable scoping, and manually triggers allocations.
+
+        Verify alignment and handle state validation using debugging frameworks to guarantee zero data overwrites.
+
+    Resources to Study: Valgrind custom memory allocator integration guidelines (valgrind/valgrind.h client macros).
+
+Week 2: Precise Graph Tracing, Reclamation & Compaction
+Day 8: Precise Graph Tracing (Mark Phase)
+
+    Tasks:
+
+        Implement the collection initialization phase by treating the central Handle Registry as your true Root Set.
+
+        Code the traversal algorithm that reads the active entries in your registry, visits the corresponding physical object headers, and flips their mark bits to active.
+
+    Resources to Study: The Garbage Collection Handbook — Section 2.2 (The Mark Phase) and Chapter 13 (Precise Roots Identification).
+
+Day 9: Sequential Block Sweep (Sweep Phase)
+
+    Tasks:
+
+        Implement a linear scan engine that walks through the continuous memory arena from the starting address boundary to the current high-water mark.
+
+        Reclaim unmarked memory by adding those slots back into your Day 5 free lists, and reset the mark bits of surviving objects.
+
+    Resources to Study: The Garbage Collection Handbook — Section 2.3 (The Sweep Phase) and Section 2.4 (Free-list Management).
+
+Day 10: Compaction & Memory Relocation Engine
+
+    Tasks:
+
+        Implement a Two-Finger or Lisp 2 compaction algorithm.
+
+        Copy live, marked physical memory blocks down to the bottom of the arena to form a completely continuous block of occupied memory and eliminate external fragmentation.
+
+    Resources to Study: The Garbage Collection Handbook — Chapter 3 (Compaction Algorithms, specifically the Two-Finger compaction architecture).
+
+Day 11: Handle Updating Pass
+
+    Tasks:
+
+        Create a post-compaction pointer rewriting routine.
+
+        Iterate through the central Indirection Registry and update the stored raw addresses inside the handles to match the brand-new, physical destinations of the relocated objects.
+
+    Resources to Study: The Garbage Collection Handbook — Section 3.2 (Updating References after Relocation).
+
+
+
+FUTURE:
+------------------------------------------------------------
+Day 12: Multi-Threaded Sync & Safepoints
+
+    Tasks:
+
+        Introduce thread synchronization primitives around the gc_malloc path and the Indirection Registry.
+
+        Create a basic "Stop-The-World" barrier mechanism that forces mutator threads to pause safely when a collection sequence begins.
+
+    Resources to Study: C++ Thread Support Library documentation (std::mutex, std::unique_lock, std::condition_variable).
+
+Day 13: Local Optimization Bins
+
+    Tasks:
+
+        Optimize allocations by sorting free memory spaces into size-segregated bins (e.g., separate channels for small 16-byte metadata slots vs large arrays).
+
+        Ensure that allocations can be found in close to constant time complexity.
+
+    Resources to Study: CS:APP Section 9.9.14 (Segregated Free Lists). Review the architecture of Google's TCMalloc (Thread-Caching Malloc).
+
+Day 14: Global Overloading & Final Benchmarking
+
+    Tasks:
+
+        Globally overload operator new and operator delete to redirect standard C++ instantiation keywords into your precise allocation ecosystem.
+
+        Benchmark the finalized engine under heavy workloads, tracking memory overhead, compaction speeds, and allocation latency.
+
+    Resources to Study: C++ Reference documentation for Global Overloading of operator new. Google Benchmark framework guides.
